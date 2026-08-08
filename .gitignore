@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Output
+output/
+
+# Editor/OS
+.DS_Store
+.vscode/
+.idea/
