@@ -52,9 +52,43 @@ Same as the command-line version: drop a `fetch_jobs(filters)` function
 into `connectors/`, register it in `connectors/registry.py`, and it
 automatically shows up as a checkbox in the web form.
 
-## Notes
+## New: filters and the "find real apply link" feature
 
-- This runs entirely on your own machine — nothing is sent to any server
-  except the job-board APIs themselves.
-- LinkedIn/Indeed/Glassdoor aren't included as connectors — see the main
-  project README for why.
+- **Posted within** — 24 hours / 3 days / 7 days / any time.
+- **Location** — type a country/city, or type "worldwide" (or leave blank)
+  to skip location filtering entirely.
+- **Hide Easy Apply-only listings** — checkbox to exclude jobs where no
+  external application link is available.
+- **Find real apply link** button (per job row) — uses Google Custom
+  Search to look up the employer's own careers page for that role,
+  instead of relying on a platform's native application form.
+
+### Setting up the "Find real apply link" feature
+
+This needs a Google Custom Search API key (small free tier, then paid
+per 1,000 searches beyond that):
+
+1. Create a search engine at https://programmablesearchengine.google.com/
+   — set it to search the entire web — and copy its **Search engine ID**.
+2. Get an API key at https://console.cloud.google.com/apis/credentials
+   — enable the **Custom Search API** for your project first.
+3. Set two environment variables wherever you run the app:
+   - `GOOGLE_CSE_API_KEY`
+   - `GOOGLE_CSE_ID`
+   - **Locally:** `export GOOGLE_CSE_API_KEY=...` before running `start.command`,
+     or add them to your shell profile.
+   - **On Render:** dashboard → your service → Environment tab → Add
+     Environment Variable, for both keys.
+
+Without these set, the app still works fully — that one button will just
+say the feature isn't configured instead of erroring.
+
+## About LinkedIn
+
+There's no public API for searching LinkedIn job listings, and scraping
+their site directly breaks their Terms of Service and gets blocked
+quickly. This app can't pull live LinkedIn listings. If you want LinkedIn
+roles included, you'd need to add them manually, or look into LinkedIn's
+official Talent Solutions partnership API (requires a business
+relationship with LinkedIn).
+

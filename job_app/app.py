@@ -7,6 +7,7 @@ the first double-click.
 """
 from flask import Flask, render_template, request, jsonify
 from connectors.registry import SOURCES
+from connectors import resolver, date_utils
 import database
 
 app = Flask(__name__)
@@ -18,9 +19,20 @@ def matches_filters(job: dict, f: dict) -> bool:
         return False
     if f.get("exclude_keyword") and f["exclude_keyword"].lower() in (job.get("position") or "").lower():
         return False
-    if f.get("location") and f["location"].lower() not in (job.get("location") or "").lower():
-        return False
+    # "worldwide" / blank / "any" all mean: don't filter by location at all
+    location_filter = (f.get("location") or "").strip().lower()
+    if location_filter and location_filter not in ("worldwide", "world wide", "any", "anywhere"):
+        if location_filter not in (job.get("location") or "").lower():
+            return False
     if f.get("remote_type") and job.get("remote_type") != f["remote_type"]:
+        return False
+    if f.get("posted_within_hours"):
+        hrs = date_utils.hours_ago(job.get("posted_epoch"))
+        # If we don't know the posting date, don't exclude it — better to
+        # show an unknown-date job than silently hide it.
+        if hrs is not None and hrs > float(f["posted_within_hours"]):
+            return False
+    if f.get("hide_easy_apply") and job.get("easy_apply"):
         return False
     return True
 
@@ -87,6 +99,28 @@ def update_status(job_id):
 def clear_jobs():
     database.clear_all()
     return jsonify({"ok": True})
+
+
+@app.route("/api/jobs/<int:job_id>/resolve", methods=["POST"])
+def resolve_apply_link(job_id):
+    """Use Google Custom Search to find the employer's own application
+    page for a job — useful when a listing only offers a platform's native
+    Easy Apply and you'd rather apply directly on the company's site."""
+    job = database.get_job(job_id)
+    if not job:
+        return jsonify({"found": False, "error": "Job not found"}), 404
+
+    result = resolver.find_apply_link(job["company"], job["position"])
+    if result["found"]:
+        database.update_apply_link(job_id, result["url"])
+    return jsonify(result)
+
+
+@app.route("/api/config", methods=["GET"])
+def config():
+    """Lets the frontend know whether the Google resolver is available,
+    so it can hide/show the 'Find real apply link' button accordingly."""
+    return jsonify({"resolver_configured": resolver.is_configured()})
 
 
 if __name__ == "__main__":

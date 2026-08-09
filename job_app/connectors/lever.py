@@ -12,6 +12,7 @@ Add companies to COMPANY_SLUGS below, or pass
 filters["lever_companies"] = ["netflix", ...]
 """
 import requests
+from . import date_utils
 
 HEADERS = {"User-Agent": "job-aggregator/1.0 (personal use)"}
 
@@ -47,16 +48,22 @@ def fetch_jobs(filters: dict) -> list[dict]:
             categories = item.get("categories", {})
             location = categories.get("location", "")
             commitment = categories.get("commitment", "")
+            link = item.get("hostedUrl")
+            posted_iso, posted_epoch = date_utils.from_epoch_millis(item.get("createdAt"))
 
             jobs.append({
                 "source": f"Lever ({company})",
                 "company": company,
                 "position": item.get("text", "Unknown"),
-                "link": item.get("hostedUrl"),
+                "link": link,
+                "source_link": link,
+                "apply_link": link,  # Lever job pages ARE the application form
+                "easy_apply": False,
                 "location": location,
                 "remote_type": _guess_remote_type(location + " " + commitment),
                 "salary": None,
-                "posted_date": item.get("createdAt"),
+                "posted_date": posted_iso,
+                "posted_epoch": posted_epoch,
                 "tags": [categories.get("team", ""), categories.get("department", "")],
             })
     return jobs

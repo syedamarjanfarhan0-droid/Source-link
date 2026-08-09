@@ -148,8 +148,8 @@
       <input id="excludeKeyword" type="text" placeholder="e.g. senior">
     </div>
     <div class="field">
-      <label>Location</label>
-      <input id="location" type="text" placeholder="e.g. New York">
+      <label>Location (or "worldwide")</label>
+      <input id="location" type="text" placeholder="e.g. worldwide, Germany, New York">
     </div>
     <div class="field">
       <label>Work type</label>
@@ -158,6 +158,15 @@
         <option value="remote">Remote</option>
         <option value="hybrid">Hybrid</option>
         <option value="onsite">Onsite</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Posted within</label>
+      <select id="postedWithin">
+        <option value="">Any time</option>
+        <option value="24">Last 24 hours</option>
+        <option value="72">Last 3 days</option>
+        <option value="168">Last 7 days</option>
       </select>
     </div>
     <div class="field">
@@ -172,6 +181,10 @@
 
   <div class="sources-row" id="sourcesRow">
     <!-- populated by JS -->
+  </div>
+
+  <div class="sources-row">
+    <label><input type="checkbox" id="hideEasyApply"> Hide Easy Apply-only listings</label>
   </div>
 
   <div class="actions-row">
@@ -191,7 +204,8 @@
         <th>Position</th>
         <th>Location</th>
         <th>Type</th>
-        <th>Salary</th>
+        <th>Posted</th>
+        <th>Apply</th>
         <th>Source</th>
         <th>Status</th>
         <th>Actions</th>
@@ -223,17 +237,35 @@ function escapeHtml(str) {
   }[c]));
 }
 
+function timeAgo(epoch) {
+  if (!epoch) return "—";
+  const hrs = (Date.now()/1000 - epoch) / 3600;
+  if (hrs < 1) return "< 1 hour ago";
+  if (hrs < 24) return `${Math.round(hrs)}h ago`;
+  return `${Math.round(hrs/24)}d ago`;
+}
+
 function renderJobs(jobs) {
   countEl.textContent = `${jobs.length} jobs`;
   emptyState.style.display = jobs.length ? "none" : "block";
 
-  tbody.innerHTML = jobs.map(j => `
+  tbody.innerHTML = jobs.map(j => {
+    const applyUrl = j.apply_link || j.link;
+    const isEasyApply = !!j.easy_apply;
+    return `
     <tr data-id="${j.id || ''}">
       <td>${escapeHtml(j.company)}</td>
-      <td><a href="${escapeHtml(j.link)}" target="_blank" rel="noopener">${escapeHtml(j.position)}</a></td>
+      <td><a href="${escapeHtml(j.source_link || j.link)}" target="_blank" rel="noopener">${escapeHtml(j.position)}</a></td>
       <td>${escapeHtml(j.location)}</td>
       <td><span class="badge ${j.remote_type || 'unknown'}">${j.remote_type || 'unknown'}</span></td>
-      <td>${escapeHtml(j.salary) || "—"}</td>
+      <td>${timeAgo(j.posted_epoch)}</td>
+      <td>
+        ${isEasyApply
+          ? `<span class="badge hybrid">Easy Apply</span>`
+          : `<a href="${escapeHtml(applyUrl)}" target="_blank" rel="noopener">Apply link</a>`
+        }
+        ${j.id && resolverConfigured ? `<br><button class="reset" style="margin-top:4px;" onclick="resolveLink(${j.id}, this)">Find real apply link</button>` : ''}
+      </td>
       <td>${escapeHtml(j.source)}</td>
       <td><span class="status-badge ${j.status || 'new'}">${j.status || 'new'}</span></td>
       <td class="row-actions">
@@ -244,7 +276,31 @@ function renderJobs(jobs) {
         ` : ''}
       </td>
     </tr>
-  `).join("");
+  `;
+  }).join("");
+}
+
+let resolverConfigured = false;
+async function loadConfig() {
+  const res = await fetch("/api/config");
+  const cfg = await res.json();
+  resolverConfigured = cfg.resolver_configured;
+}
+
+async function resolveLink(jobId, btn) {
+  btn.disabled = true;
+  btn.textContent = "Searching...";
+  try {
+    const res = await fetch(`/api/jobs/${jobId}/resolve`, { method: "POST" });
+    const result = await res.json();
+    if (result.found) {
+      loadSaved();
+    } else {
+      btn.textContent = result.error || "Not found";
+    }
+  } catch (e) {
+    btn.textContent = "Search failed";
+  }
 }
 
 async function setStatus(id, status) {
@@ -271,6 +327,8 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
     exclude_keyword: document.getElementById("excludeKeyword").value.trim(),
     location: document.getElementById("location").value.trim(),
     remote_type: document.getElementById("remoteType").value,
+    posted_within_hours: document.getElementById("postedWithin").value,
+    hide_easy_apply: document.getElementById("hideEasyApply").checked,
     sources,
     greenhouse_companies: document.getElementById("greenhouseCompanies").value
       .split(",").map(s => s.trim()).filter(Boolean),
@@ -303,6 +361,7 @@ document.getElementById("clearBtn").addEventListener("click", async () => {
   loadSaved();
 });
 
+loadConfig();
 loadSaved();
 </script>
 

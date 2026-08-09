@@ -14,6 +14,7 @@ filters["greenhouse_companies"] = ["stripe", "airbnb", ...]).
 """
 import re
 import requests
+from . import date_utils
 
 HEADERS = {"User-Agent": "job-aggregator/1.0 (personal use)"}
 
@@ -49,16 +50,22 @@ def fetch_jobs(filters: dict) -> list[dict]:
         for item in data.get("jobs", []):
             location = (item.get("location") or {}).get("name", "")
             content = re.sub("<[^<]+?>", " ", item.get("content", ""))  # strip HTML
+            link = item.get("absolute_url")
+            posted_iso, posted_epoch = date_utils.from_iso(item.get("updated_at"))
 
             jobs.append({
                 "source": f"Greenhouse ({token})",
                 "company": token,
                 "position": item.get("title", "Unknown"),
-                "link": item.get("absolute_url"),
+                "link": link,
+                "source_link": link,
+                "apply_link": link,  # Greenhouse job pages ARE the application form — no easy-apply ambiguity
+                "easy_apply": False,
                 "location": location,
                 "remote_type": _guess_remote_type(location + " " + content),
                 "salary": None,
-                "posted_date": item.get("updated_at"),
+                "posted_date": posted_iso,
+                "posted_epoch": posted_epoch,
                 "tags": [],
             })
     return jobs

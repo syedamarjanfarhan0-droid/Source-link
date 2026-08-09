@@ -20,12 +20,16 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             link TEXT UNIQUE NOT NULL,
             source TEXT,
+            source_link TEXT,
+            apply_link TEXT,
+            easy_apply INTEGER DEFAULT 0,
             company TEXT,
             position TEXT,
             location TEXT,
             remote_type TEXT,
             salary TEXT,
             posted_date TEXT,
+            posted_epoch INTEGER,
             tags TEXT,
             status TEXT DEFAULT 'new',
             found_at TEXT
@@ -42,12 +46,16 @@ def save_jobs(jobs: list[dict]) -> int:
     for j in jobs:
         try:
             conn.execute("""
-                INSERT INTO jobs (link, source, company, position, location, remote_type, salary, posted_date, tags, status, found_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)
+                INSERT INTO jobs (link, source, source_link, apply_link, easy_apply, company, position,
+                                   location, remote_type, salary, posted_date, posted_epoch, tags, status, found_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)
             """, (
-                j.get("link"), j.get("source"), j.get("company"), j.get("position"),
-                j.get("location"), j.get("remote_type"), j.get("salary"), j.get("posted_date"),
-                json.dumps(j.get("tags", [])), datetime.now().isoformat()
+                j.get("link"), j.get("source"), j.get("source_link") or j.get("link"),
+                j.get("apply_link") or j.get("link"), 1 if j.get("easy_apply") else 0,
+                j.get("company"), j.get("position"),
+                j.get("location"), j.get("remote_type"), j.get("salary"),
+                j.get("posted_date"), j.get("posted_epoch"), json.dumps(j.get("tags", [])),
+                datetime.now().isoformat()
             ))
             added += 1
         except sqlite3.IntegrityError:
@@ -74,6 +82,21 @@ def mark_action(job_id: int, status: str):
     conn.execute("UPDATE jobs SET status = ? WHERE id = ?", (status, job_id))
     conn.commit()
     conn.close()
+
+
+def update_apply_link(job_id: int, url: str):
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("UPDATE jobs SET apply_link = ? WHERE id = ?", (url, job_id))
+    conn.commit()
+    conn.close()
+
+
+def get_job(job_id: int) -> dict | None:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
 
 
 def clear_all():

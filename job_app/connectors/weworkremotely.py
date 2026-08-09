@@ -11,6 +11,7 @@ of syndicating listings), e.g.:
 """
 import feedparser
 import requests
+from . import date_utils
 
 FEEDS = {
     "all": "https://weworkremotely.com/remote-jobs.rss",
@@ -36,15 +37,22 @@ def fetch_jobs(filters: dict) -> list[dict]:
         else:
             company, position = "Unknown", title
 
+        link = entry.get("link")
+        posted_iso, posted_epoch = date_utils.from_struct_time(entry.get("published_parsed"))
+
         jobs.append({
             "source": "WeWorkRemotely",
             "company": company.strip(),
             "position": position.strip(),
-            "link": entry.get("link"),
+            "link": link,
+            "source_link": link,
+            "apply_link": link,   # WWR listing pages link straight to the employer's own application
+            "easy_apply": False,
             "location": "Remote",
             "remote_type": "remote",
             "salary": None,
-            "posted_date": entry.get("published"),
+            "posted_date": posted_iso,
+            "posted_epoch": posted_epoch,
             "tags": [t.term for t in entry.get("tags", [])] if entry.get("tags") else [],
         })
     return jobs
