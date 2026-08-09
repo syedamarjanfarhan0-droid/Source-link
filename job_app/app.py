@@ -51,6 +51,11 @@ def search():
         connector_filters = {
             "greenhouse_companies": body.get("greenhouse_companies", []),
             "lever_companies": body.get("lever_companies", []),
+            "adzuna_app_id": body.get("adzuna_app_id", ""),
+            "adzuna_app_key": body.get("adzuna_app_key", ""),
+            "adzuna_countries": body.get("adzuna_countries", []),
+            "keyword": body.get("keyword", ""),
+            "location": body.get("location", ""),
         }
 
         all_jobs = []

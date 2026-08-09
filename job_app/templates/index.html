@@ -177,6 +177,18 @@
       <label>Lever companies (comma sep.)</label>
       <input id="leverCompanies" type="text" placeholder="e.g. netflix">
     </div>
+    <div class="field">
+      <label>Adzuna App ID <span style="opacity:.6">(free key)</span></label>
+      <input id="adzunaAppId" type="text" placeholder="from developer.adzuna.com">
+    </div>
+    <div class="field">
+      <label>Adzuna App Key</label>
+      <input id="adzunaAppKey" type="text" placeholder="from developer.adzuna.com">
+    </div>
+    <div class="field">
+      <label>Adzuna countries (comma sep.)</label>
+      <input id="adzunaCountries" type="text" placeholder="e.g. us, gb, de">
+    </div>
   </div>
 
   <div class="sources-row" id="sourcesRow">
@@ -333,6 +345,10 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
     greenhouse_companies: document.getElementById("greenhouseCompanies").value
       .split(",").map(s => s.trim()).filter(Boolean),
     lever_companies: document.getElementById("leverCompanies").value
+      .split(",").map(s => s.trim()).filter(Boolean),
+    adzuna_app_id: document.getElementById("adzunaAppId").value.trim(),
+    adzuna_app_key: document.getElementById("adzunaAppKey").value.trim(),
+    adzuna_countries: document.getElementById("adzunaCountries").value
       .split(",").map(s => s.trim()).filter(Boolean),
   };
 
