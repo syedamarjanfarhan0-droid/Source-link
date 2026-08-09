@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Job Aggregator</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #262b36;
+    --text: #e8eaef;
+    --muted: #9aa3b2;
+    --accent: #5b8cff;
+    --accent-dim: #3a5cc7;
+    --remote: #3fb27f;
+    --hybrid: #d9a441;
+    --onsite: #d9636b;
+    --green: #3fb27f;
+    --red: #d9636b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header { padding: 20px 32px; border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .panel {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .sources-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .sources-row label { display: flex; align-items: center; gap: 6px; }
+
+  .actions-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-dim); }
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  button.secondary:hover { color: var(--text); border-color: var(--muted); }
+  #status { font-size: 12px; color: var(--muted); }
+
+  main { padding: 20px 32px 60px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; color: var(--muted); font-weight: 600;
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: #1c202b; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge.remote { background: rgba(63,178,127,0.15); color: var(--remote); }
+  .badge.hybrid { background: rgba(217,164,65,0.15); color: var(--hybrid); }
+  .badge.onsite { background: rgba(217,99,107,0.15); color: var(--onsite); }
+  .badge.unknown { background: rgba(154,163,178,0.15); color: var(--muted); }
+
+  .status-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px;
+    background: rgba(154,163,178,0.15); color: var(--muted);
+  }
+  .status-badge.applied { background: rgba(63,178,127,0.15); color: var(--green); }
+  .status-badge.dismissed { background: rgba(217,99,107,0.15); color: var(--red); }
+
+  .row-actions { display: flex; gap: 6px; }
+  .row-actions button {
+    padding: 4px 8px; font-size: 11px; font-weight: 500;
+  }
+  .row-actions button.apply { background: var(--green); }
+  .row-actions button.dismiss { background: var(--red); }
+  .row-actions button.reset { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px; }
+  .count { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Job Aggregator</h1>
+  <p>Search multiple job boards, filter results, track what you've applied to.</p>
+</header>
+
+<div class="panel">
+  <div class="form-grid">
+    <div class="field">
+      <label>Keyword (job title)</label>
+      <input id="keyword" type="text" placeholder="e.g. backend engineer">
+    </div>
+    <div class="field">
+      <label>Exclude keyword</label>
+      <input id="excludeKeyword" type="text" placeholder="e.g. senior">
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <input id="location" type="text" placeholder="e.g. New York">
+    </div>
+    <div class="field">
+      <label>Work type</label>
+      <select id="remoteType">
+        <option value="">Any</option>
+        <option value="remote">Remote</option>
+        <option value="hybrid">Hybrid</option>
+        <option value="onsite">Onsite</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Greenhouse companies (comma sep.)</label>
+      <input id="greenhouseCompanies" type="text" placeholder="e.g. stripe, figma">
+    </div>
+    <div class="field">
+      <label>Lever companies (comma sep.)</label>
+      <input id="leverCompanies" type="text" placeholder="e.g. netflix">
+    </div>
+  </div>
+
+  <div class="sources-row" id="sourcesRow">
+    <!-- populated by JS -->
+  </div>
+
+  <div class="actions-row">
+    <button id="searchBtn">Search jobs</button>
+    <button class="secondary" id="viewSavedBtn">View all saved</button>
+    <button class="secondary" id="clearBtn">Clear all data</button>
+    <span id="status"></span>
+  </div>
+</div>
+
+<main>
+  <div class="count" id="count"></div>
+  <table>
+    <thead>
+      <tr>
+        <th>Company</th>
+        <th>Position</th>
+        <th>Location</th>
+        <th>Type</th>
+        <th>Salary</th>
+        <th>Source</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="emptyState" class="empty" style="display:none;">No jobs yet — run a search above.</div>
+</main>
+
+<script>
+const SOURCES = {{ sources | tojson }};
+const sourcesRow = document.getElementById("sourcesRow");
+SOURCES.forEach(s => {
+  const label = document.createElement("label");
+  label.innerHTML = `<input type="checkbox" value="${s}" checked> ${s}`;
+  sourcesRow.appendChild(label);
+});
+
+const tbody = document.getElementById("tbody");
+const statusEl = document.getElementById("status");
+const countEl = document.getElementById("count");
+const emptyState = document.getElementById("emptyState");
+
+function escapeHtml(str) {
+  if (!str) return "";
+  return str.toString().replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function renderJobs(jobs) {
+  countEl.textContent = `${jobs.length} jobs`;
+  emptyState.style.display = jobs.length ? "none" : "block";
+
+  tbody.innerHTML = jobs.map(j => `
+    <tr data-id="${j.id || ''}">
+      <td>${escapeHtml(j.company)}</td>
+      <td><a href="${escapeHtml(j.link)}" target="_blank" rel="noopener">${escapeHtml(j.position)}</a></td>
+      <td>${escapeHtml(j.location)}</td>
+      <td><span class="badge ${j.remote_type || 'unknown'}">${j.remote_type || 'unknown'}</span></td>
+      <td>${escapeHtml(j.salary) || "—"}</td>
+      <td>${escapeHtml(j.source)}</td>
+      <td><span class="status-badge ${j.status || 'new'}">${j.status || 'new'}</span></td>
+      <td class="row-actions">
+        ${j.id ? `
+          <button class="apply" onclick="setStatus(${j.id}, 'applied')">Applied</button>
+          <button class="dismiss" onclick="setStatus(${j.id}, 'dismissed')">Dismiss</button>
+          <button class="reset" onclick="setStatus(${j.id}, 'new')">Reset</button>
+        ` : ''}
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function setStatus(id, status) {
+  await fetch(`/api/jobs/${id}/status`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status })
+  });
+  loadSaved();
+}
+
+async function loadSaved() {
+  const res = await fetch("/api/jobs");
+  const jobs = await res.json();
+  renderJobs(jobs);
+}
+
+document.getElementById("searchBtn").addEventListener("click", async () => {
+  statusEl.textContent = "Searching...";
+  const sources = [...sourcesRow.querySelectorAll("input:checked")].map(i => i.value);
+
+  const body = {
+    keyword: document.getElementById("keyword").value.trim(),
+    exclude_keyword: document.getElementById("excludeKeyword").value.trim(),
+    location: document.getElementById("location").value.trim(),
+    remote_type: document.getElementById("remoteType").value,
+    sources,
+    greenhouse_companies: document.getElementById("greenhouseCompanies").value
+      .split(",").map(s => s.trim()).filter(Boolean),
+    lever_companies: document.getElementById("leverCompanies").value
+      .split(",").map(s => s.trim()).filter(Boolean),
+  };
+
+  try {
+    const res = await fetch("/api/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    statusEl.textContent = `Fetched ${data.fetched}, matched ${data.matched}, ${data.new_saved} new saved.`;
+    if (data.errors && data.errors.length) {
+      statusEl.textContent += ` (${data.errors.length} source error(s))`;
+    }
+    loadSaved();
+  } catch (e) {
+    statusEl.textContent = "Search failed — check the terminal window for details.";
+  }
+});
+
+document.getElementById("viewSavedBtn").addEventListener("click", loadSaved);
+
+document.getElementById("clearBtn").addEventListener("click", async () => {
+  if (!confirm("Clear all saved jobs? This can't be undone.")) return;
+  await fetch("/api/jobs/clear", { method: "POST" });
+  loadSaved();
+});
+
+loadSaved();
+</script>
+
+</body>
+</html>

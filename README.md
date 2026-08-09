@@ -1,9 +1,20 @@
 # Job Aggregator
 
-Pulls job listings from multiple platforms, filters them, and outputs a
-searchable HTML dashboard plus CSV/JSON. Runs entirely on your own machine
-(this sandbox has no internet access to job sites, so I couldn't test the
-live network calls here — see "Testing" below).
+Pulls job listings from multiple platforms, filters them, and helps you
+track which ones you've applied to.
+
+There are two ways to use this project:
+
+- **`job_app/`** — a local web app. Double-click one file, it opens in
+  your browser, search with a form, results are saved to a database with
+  Applied/Dismiss tracking. No command-line typing required. **Start here
+  if you're not comfortable with a terminal.**
+- **Root folder (this one)** — the original command-line version. Runs
+  from a terminal with flags like `--keyword` and `--remote-type`, outputs
+  an HTML dashboard, CSV, and JSON. Good for scripting or one-off searches.
+
+Both share the same connector code, so any job source added to one works
+in the other too.
 
 ## What's included out of the box
 
