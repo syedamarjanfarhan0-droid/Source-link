@@ -85,11 +85,16 @@ def clear_jobs():
 
 
 if __name__ == "__main__":
+    import os
     import webbrowser
     import threading
 
-    def open_browser():
-        webbrowser.open("http://127.0.0.1:5050")
+    port = int(os.environ.get("PORT", 5050))
+    is_local = "PORT" not in os.environ  # Render sets PORT; local double-click doesn't
 
-    threading.Timer(1.2, open_browser).start()
-    app.run(port=5050, debug=False)
+    if is_local:
+        def open_browser():
+            webbrowser.open(f"http://127.0.0.1:{port}")
+        threading.Timer(1.2, open_browser).start()
+
+    app.run(host="0.0.0.0", port=port, debug=False)

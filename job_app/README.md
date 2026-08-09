@@ -4,15 +4,30 @@ A no-terminal-typing version of the job aggregator: double-click one file,
 it opens in your browser, you search and filter jobs from a form, and
 results get saved to a local database so they persist between sessions.
 
-## Setup (one-time)
+## Option A — Deploy to Render (a live link, like your ATS)
 
-You need Python 3 installed on your Mac. Everything else installs itself
-the first time you run it.
+1. Go to **render.com** → New → Web Service.
+2. Connect your GitHub account and pick the **Source-link** repo.
+3. Set **Root Directory** to `job_app`.
+4. Render should auto-detect the settings from this folder, but confirm:
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn app:app`
+5. Click **Create Web Service**. After the first deploy (a couple of
+   minutes), Render gives you a URL like
+   `https://your-app-name.onrender.com` — open that and it's live.
 
-## Running it
+**Important limitation:** Render's free tier has a temporary filesystem —
+the SQLite database (`jobs.db`) resets whenever the service restarts or
+redeploys (free instances also sleep after inactivity and wipe on wake).
+Your saved jobs won't survive long-term on the free tier. For that you'd
+want either Render's paid persistent disk, or swap `database.py` to use
+an external database (Render's free Postgres tier works well) — say the
+word and I'll wire that up.
 
-**Mac:** double-click `start.command`. A small terminal window will flash
-open (installing dependencies the first time), then your browser opens
+## Option B — Run locally (Mac)
+
+Double-click `start.command`. A small terminal window will flash open
+(installing dependencies the first time), then your browser opens
 automatically to the app.
 
 If double-clicking gives a security warning the first time ("unidentified
