@@ -1,30 +1,27 @@
 """
-Resolves a job's real application page using Google Custom Search, for
-cases where a job board only gives you a native "Easy Apply" form and you
-want the employer's own career-site listing instead.
+Resolves a job's real application page using Serper.dev (a Google Search
+API wrapper), for cases where a job board only gives you a native
+"Easy Apply" form and you want the employer's own career-site listing
+instead.
 
-Requires a (free-tier available) Google Custom Search setup:
-  1. Create a Programmable Search Engine at https://programmablesearchengine.google.com/
-     - Set it to search the entire web.
-     - Copy its Search engine ID (this is GOOGLE_CSE_ID).
-  2. Get an API key at https://console.cloud.google.com/apis/credentials
-     - Enable the "Custom Search API" for your project.
-     - Copy the key (this is GOOGLE_CSE_API_KEY).
-  3. Set both as environment variables wherever you run this app
-     (locally: export GOOGLE_CSE_API_KEY=... ; on Render: Environment tab).
-
-Free tier: 100 queries/day at no cost, then paid per 1,000 queries beyond
-that — fine for occasional manual "find the real link" clicks, not for
-resolving hundreds of jobs automatically on every search.
+Setup (much simpler than Google Custom Search — no separate search engine
+to configure, no "entire web" restriction):
+  1. Go to https://serper.dev and sign up (free tier: 2,500 searches,
+     no credit card required to start).
+  2. Copy your API key from the dashboard.
+  3. Set it as an environment variable wherever you run this app:
+     SERPER_API_KEY=your_key_here
+     - Locally: export SERPER_API_KEY=... before running start.command
+     - On Render: dashboard -> your service -> Environment tab
 """
 import os
 import requests
 
-SEARCH_URL = "https://www.googleapis.com/customsearch/v1"
+SEARCH_URL = "https://google.serper.dev/search"
 
 
 def is_configured() -> bool:
-    return bool(os.environ.get("GOOGLE_CSE_API_KEY") and os.environ.get("GOOGLE_CSE_ID"))
+    return bool(os.environ.get("SERPER_API_KEY"))
 
 
 def find_apply_link(company: str, position: str) -> dict:
@@ -33,11 +30,10 @@ def find_apply_link(company: str, position: str) -> dict:
     Tries a targeted query first (company careers page), falls back to a
     broader query if nothing comes back.
     """
-    api_key = os.environ.get("GOOGLE_CSE_API_KEY")
-    cse_id = os.environ.get("GOOGLE_CSE_ID")
-    if not api_key or not cse_id:
+    api_key = os.environ.get("SERPER_API_KEY")
+    if not api_key:
         return {"found": False, "url": None, "title": None,
-                "error": "Google Custom Search isn't configured (missing GOOGLE_CSE_API_KEY / GOOGLE_CSE_ID)."}
+                "error": "Serper isn't configured (missing SERPER_API_KEY)."}
 
     queries = [
         f'{company} careers "{position}"',
@@ -46,20 +42,20 @@ def find_apply_link(company: str, position: str) -> dict:
 
     for query in queries:
         try:
-            resp = requests.get(SEARCH_URL, params={
-                "key": api_key,
-                "cx": cse_id,
-                "q": query,
-                "num": 3,
-            }, timeout=10)
+            resp = requests.post(
+                SEARCH_URL,
+                headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
+                json={"q": query, "num": 5},
+                timeout=10,
+            )
             resp.raise_for_status()
             data = resp.json()
         except Exception as e:
             return {"found": False, "url": None, "title": None, "error": f"Search failed: {e}"}
 
-        items = data.get("items", [])
-        if items:
-            top = items[0]
+        results = data.get("organic", [])
+        if results:
+            top = results[0]
             return {"found": True, "url": top.get("link"), "title": top.get("title"), "error": None}
 
     return {"found": False, "url": None, "title": None, "error": "No matching career page found."}

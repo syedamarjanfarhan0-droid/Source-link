@@ -65,23 +65,24 @@ automatically shows up as a checkbox in the web form.
 
 ### Setting up the "Find real apply link" feature
 
-This needs a Google Custom Search API key (small free tier, then paid
-per 1,000 searches beyond that):
+This uses [Serper.dev](https://serper.dev) — a simple Google Search API
+with a free tier (2,500 searches, no credit card needed to start):
 
-1. Create a search engine at https://programmablesearchengine.google.com/
-   — set it to search the entire web — and copy its **Search engine ID**.
-2. Get an API key at https://console.cloud.google.com/apis/credentials
-   — enable the **Custom Search API** for your project first.
-3. Set two environment variables wherever you run the app:
-   - `GOOGLE_CSE_API_KEY`
-   - `GOOGLE_CSE_ID`
-   - **Locally:** `export GOOGLE_CSE_API_KEY=...` before running `start.command`,
-     or add them to your shell profile.
+1. Go to https://serper.dev and sign up.
+2. Copy your API key from the dashboard.
+3. Set it as an environment variable wherever you run the app:
+   - `SERPER_API_KEY`
+   - **Locally:** `export SERPER_API_KEY=...` before running `start.command`,
+     or add it to your shell profile.
    - **On Render:** dashboard → your service → Environment tab → Add
-     Environment Variable, for both keys.
+     Environment Variable → key `SERPER_API_KEY`, value = your key.
 
-Without these set, the app still works fully — that one button will just
+Without this set, the app still works fully — that one button will just
 say the feature isn't configured instead of erroring.
+
+(We initially tried Google Custom Search directly, but Google now blocks
+new search engines from searching the whole web — only older accounts
+retain that option. Serper doesn't have that restriction.)
 
 ## About LinkedIn
 
