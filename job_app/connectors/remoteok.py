@@ -28,8 +28,9 @@ def fetch_jobs(filters: dict) -> list[dict]:
         resp.raise_for_status()
         data = resp.json()
     except Exception as e:
-        print(f"[RemoteOK] fetch failed: {e}")
-        return []
+        # Surface the failure instead of silently returning nothing —
+        # app.py catches this per-source and shows it in the UI.
+        raise RuntimeError(f"RemoteOK unavailable ({e})")
 
     # First element is usually a metadata/legal notice entry, skip non-job dicts
     jobs = []

@@ -10,20 +10,22 @@ of syndicating listings), e.g.:
   https://weworkremotely.com/remote-jobs.rss   (all categories combined)
 """
 import feedparser
-import re
+import requests
 
 FEEDS = {
     "all": "https://weworkremotely.com/remote-jobs.rss",
 }
+HEADERS = {"User-Agent": "job-aggregator/1.0 (personal use)"}
 
 
 def fetch_jobs(filters: dict) -> list[dict]:
     feed_url = FEEDS["all"]
     try:
-        parsed = feedparser.parse(feed_url)
+        resp = requests.get(feed_url, headers=HEADERS, timeout=10)
+        resp.raise_for_status()
+        parsed = feedparser.parse(resp.content)
     except Exception as e:
-        print(f"[WeWorkRemotely] fetch failed: {e}")
-        return []
+        raise RuntimeError(f"WeWorkRemotely unavailable ({e})")
 
     jobs = []
     for entry in parsed.entries:

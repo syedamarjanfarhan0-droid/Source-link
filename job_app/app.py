@@ -32,36 +32,41 @@ def index():
 
 @app.route("/api/search", methods=["POST"])
 def search():
-    body = request.get_json(force=True) or {}
+    try:
+        body = request.get_json(force=True) or {}
 
-    selected_sources = body.get("sources") or list(SOURCES.keys())
-    connector_filters = {
-        "greenhouse_companies": body.get("greenhouse_companies", []),
-        "lever_companies": body.get("lever_companies", []),
-    }
+        selected_sources = body.get("sources") or list(SOURCES.keys())
+        connector_filters = {
+            "greenhouse_companies": body.get("greenhouse_companies", []),
+            "lever_companies": body.get("lever_companies", []),
+        }
 
-    all_jobs = []
-    errors = []
-    for name in selected_sources:
-        fn = SOURCES.get(name)
-        if not fn:
-            continue
-        try:
-            jobs = fn(connector_filters)
-            all_jobs.extend(jobs)
-        except Exception as e:
-            errors.append(f"{name}: {e}")
+        all_jobs = []
+        errors = []
+        for name in selected_sources:
+            fn = SOURCES.get(name)
+            if not fn:
+                continue
+            try:
+                jobs = fn(connector_filters)
+                all_jobs.extend(jobs)
+            except Exception as e:
+                errors.append(f"{name}: {e}")
 
-    filtered = [j for j in all_jobs if matches_filters(j, body)]
-    added = database.save_jobs(filtered)
+        filtered = [j for j in all_jobs if matches_filters(j, body)]
+        added = database.save_jobs(filtered)
 
-    return jsonify({
-        "fetched": len(all_jobs),
-        "matched": len(filtered),
-        "new_saved": added,
-        "errors": errors,
-        "jobs": filtered,
-    })
+        return jsonify({
+            "fetched": len(all_jobs),
+            "matched": len(filtered),
+            "new_saved": added,
+            "errors": errors,
+            "jobs": filtered,
+        })
+    except Exception as e:
+        # Catch-all so the frontend always gets valid JSON back, even if
+        # something unexpected breaks — never a raw 500 HTML error page.
+        return jsonify({"fetched": 0, "matched": 0, "new_saved": 0, "errors": [str(e)], "jobs": []}), 200
 
 
 @app.route("/api/jobs", methods=["GET"])

@@ -287,11 +287,11 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
     const data = await res.json();
     statusEl.textContent = `Fetched ${data.fetched}, matched ${data.matched}, ${data.new_saved} new saved.`;
     if (data.errors && data.errors.length) {
-      statusEl.textContent += ` (${data.errors.length} source error(s))`;
+      statusEl.textContent += " | Issues: " + data.errors.join("; ");
     }
     loadSaved();
   } catch (e) {
-    statusEl.textContent = "Search failed — check the terminal window for details.";
+    statusEl.textContent = "Search failed — the server may be waking up (free tier sleeps after inactivity). Wait 20-30 seconds and try again.";
   }
 });
 
