@@ -5,6 +5,10 @@ Run this with start.command (double-click) or `python3 app.py`, then open
 http://127.0.0.1:5050 in your browser. No terminal typing required after
 the first double-click.
 """
+import hmac
+import os
+from functools import wraps
+
 from flask import Flask, render_template, request, jsonify
 from connectors.registry import SOURCES
 from connectors import resolver, date_utils
@@ -12,6 +16,33 @@ import database
 
 app = Flask(__name__)
 database.init_db()
+
+# IM.01 — closed 4 September 2026.
+#
+# Two routes were reachable by anyone on the internet: /api/jobs/clear, which
+# empties the job table, and /api/jobs/<id>/resolve, which spends the paid
+# Serper quota. The service had no authentication of any kind and the
+# repository was public, so the URLs were discoverable.
+#
+# Both now require ADMIN_API_KEY, sent as X-Admin-Key. The check fails closed:
+# if the variable is unset the routes refuse every caller rather than falling
+# open. Whole-service authentication is IM.02; this ticket only shuts the two
+# routes that destroy data or cost money.
+ADMIN_API_KEY = os.environ.get("ADMIN_API_KEY", "")
+
+
+def require_admin_key(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        supplied = request.headers.get("X-Admin-Key", "")
+        if not ADMIN_API_KEY or not supplied:
+            return jsonify({"error": "Not authorised"}), 401
+        # compare_digest so a wrong key cannot be guessed by timing the reply
+        if not hmac.compare_digest(supplied, ADMIN_API_KEY):
+            return jsonify({"error": "Not authorised"}), 401
+        return view(*args, **kwargs)
+
+    return wrapper
 
 
 def matches_filters(job: dict, f: dict) -> bool:
@@ -101,12 +132,14 @@ def update_status(job_id):
 
 
 @app.route("/api/jobs/clear", methods=["POST"])
+@require_admin_key
 def clear_jobs():
     database.clear_all()
     return jsonify({"ok": True})
 
 
 @app.route("/api/jobs/<int:job_id>/resolve", methods=["POST"])
+@require_admin_key
 def resolve_apply_link(job_id):
     """Use Google Custom Search to find the employer's own application
     page for a job — useful when a listing only offers a platform's native
